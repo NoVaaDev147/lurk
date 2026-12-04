@@ -1,4 +1,4 @@
-Widget update
+Quick patch update
 
-- Fixed widget border glow looking weird around edges
-- Remade the notes page on the widget to look cleaner
+- Fixed glow around notes
+- Made the main window and widget open to the last position and size they were in before closing the app

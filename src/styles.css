@@ -874,3 +874,8 @@ button, select, input[type="checkbox"], input[type="date"] {cursor: pointer;}
 .widget-body .note-editor {min-width: 0;}
 .widget-body .note-title {font-size: 15px;}
 .widget-body .save-state {min-width: 0; font-size: 11px;}
+
+/*--note glow fix--*/
+.notes-list,
+.widget-body .notes-list {padding: 12px; margin: -8px;}
+.note-item.active {box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 45%, transparent);}

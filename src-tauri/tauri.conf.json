@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Lurk",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "identifier": "com.novaadev.lurk",
   "plugins": {
     "updater": {
@@ -26,7 +26,8 @@
         "width": 1000,
         "height": 700,
         "visible": false,
-        "decorations": false
+        "decorations": false,
+        "center": true
       },
       {
         "label": "widget",
@@ -43,7 +44,8 @@
         "resizable": true,
         "visible": false,
         "transparent": true,
-        "shadow": false
+        "shadow": false,
+        "center": true
       },
       {
         "label": "splash",

@@ -2,6 +2,7 @@ use serde::Serialize;
 use std::{sync::Mutex, thread, time::Duration};
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_updater::UpdaterExt;
+use tauri_plugin_window_state::AppHandleExt;
 
 use crate::AppState;
 
@@ -55,6 +56,7 @@ pub async fn install_update(app: AppHandle) -> Result<(), String> {
     let mut downloaded: u64 = 0;
     let on_progress = app.clone();
     let on_done = app.clone();
+    let _ = app.save_window_state(crate::state_flags());
 
     update
         .download_and_install(

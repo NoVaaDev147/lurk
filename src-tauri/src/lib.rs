@@ -18,6 +18,8 @@ use tauri::{
     AppHandle, Manager,
 };
 use tauri_plugin_autostart::MacosLauncher;
+use tauri_plugin_window_state::{AppHandleExt, StateFlags};
+
 pub struct AppState {
     pub db: Mutex<Connection>,
 }
@@ -73,12 +75,22 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     Ok(())
 }
 
+pub fn state_flags() -> StateFlags {
+    StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             show_main(app);
         }))
+        .plugin(
+            tauri_plugin_window_state::Builder::new()
+                .with_state_flags(state_flags())
+                .with_denylist(&["splash"])
+                .build(),
+        )
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(
             MacosLauncher::LaunchAgent,
@@ -133,6 +145,7 @@ pub fn run() {
 
                         let to_tray = raw.as_deref() != Some("false");
                         if to_tray {
+                            let _ = app.save_window_state(state_flags());
                             api.prevent_close();
                             let _ = window.hide();
                         } else {
