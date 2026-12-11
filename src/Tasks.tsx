@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { listen } from "@tauri-apps/api/event";
 import { Plus, Pencil, Trash2, Check, X } from "lucide-react";
 import {
     type Task,
@@ -24,6 +25,13 @@ export default function Tasks() {
 
     useEffect(() => {
         refresh();
+    }, []);
+
+    useEffect(() => {
+      const unlisten = listen("tasks-changed", () => refresh());
+      return () => {
+        unlisten.then((f) => f());
+      };
     }, []);
 
     async function handleAdd() {

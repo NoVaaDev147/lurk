@@ -15,6 +15,14 @@ export function toast(text: string, kind: Kind = "info") {
     window.dispatchEvent(new CustomEvent("lurk-toast", {detail: {text, kind}}));
 }
 
+function fmtDuration(secs: number) {
+  const h = Math.floor(secs / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  if (h > 0) return  `${h}h ${String(m).padStart(2, "0")}m`;
+  if (m > 0) return `${m}m`;
+  return `${secs}s`;
+}
+
 export function Toaster() {
     const [items, setItems] = useState<ToastItem[]>([]);
 
@@ -36,8 +44,8 @@ export function Toaster() {
             listen<string>("game-started", (e) => {
                 if (visible()) push(`Tracking ${e.payload}`, "game");
             }),
-            listen<string>("game-ended", (e) => {
-                if (visible()) push(`${e.payload} session ended`, "game");
+            listen<{name: string; secs: number}>("game-ended", (e) => {
+              if (visible()) push(`${e.payload.name}: played for ${fmtDuration(e.payload.secs)}`, "game");
             }),
         ];
 

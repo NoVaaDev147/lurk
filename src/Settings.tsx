@@ -4,6 +4,7 @@ import { PALETTES, useTheme } from "./theme";
 import { getAutostart, setAutostart, getSetting, setSetting } from "./api";
 import HotkeyRow from "./HotkeyRow";
 import UpdatesSection from "./UpdatesSection";
+import NotificationsSection from "./NotificationSection";
 
 function Switch({on, onChange}: {on: boolean; onChange: (v: boolean) => void}) {
   return (
@@ -78,11 +79,23 @@ export default function Settings() {
               <Switch on={closeToTray} onChange={toggleCloseToTray} />
             </div>
 
-            <HotkeyRow />
+            <HotkeyRow
+              title="Widget hotkey"
+              desc="Shows or hides the pop-out widget from anywhere"
+              setting="hotkey"
+              fallback="F9"
+            />
+            <HotkeyRow
+              title="Quick-add hotkey"
+              desc="Opens a small box to add a task from anywhere"
+              setting="quick_add_hotkey"
+              fallback="Ctrl+Shift+Space"
+            />
 
             {error && <div className="setting-desc" style={{color: "var(--danger)"}}>{error}</div>}
           </section>
 
+          <NotificationsSection />
           <UpdatesSection />
 
           <section className="settings-section">

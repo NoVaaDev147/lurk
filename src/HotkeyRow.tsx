@@ -30,79 +30,87 @@ function toAccelerator(e: KeyboardEvent): {combo?: string, error?: string} | nul
     return {combo};
 }
 
-export default function HotkeyRow() {
-    const [current, setCurrent] = useState("F9");
-    const [listening, setListening] = useState(false);
-    const [error, setError] = useState("");
+interface Props {
+  title: string;
+  desc: string;
+  setting: string;
+  fallback: string;
+}
 
-    const load = useCallback(() => {
-        getSetting("hotkey")
-            .then((v) => {
-                if (v) setCurrent(v);
-            })
-            .catch(console.error);
-    }, []);
+export default function HotkeyRow({title, desc, setting, fallback}: Props) {
+  const [current, setCurrent] = useState("F9");
+  const [listening, setListening] = useState(false);
+  const [error, setError] = useState("");
 
-    useEffect(() => {
-        load();
-        const unlisten = listen("settings-changed", load);
-        return () => {
-            unlisten.then((f) => f());
-        };
-    }, [load]);
+  const load = useCallback(() => {
+    getSetting(setting)
+      .then((v) => setCurrent(v || fallback))
+      .catch(console.error);
+  }, [setting, fallback]);  
 
-    useEffect(() => {
-        if (!listening) return;
-        const onKey = async (e: KeyboardEvent) => {
-            e.preventDefault();
-            e.stopPropagation();
-            if (e.code === "Escape") {
-                setListening(false);
-                return;
-            }
-            const result = toAccelerator(e);
-            if (!result) return;
-            if (result.error) {
-                setError(result.error);
-                return;
-            }
-            setListening(false);
-            try {
-                await setHotkey(result.combo!);
-                setError("");
-            } catch (err) {
-                setError(String(err));
-            }
-        };
-        window.addEventListener("keydown", onKey, true);
-        return () => window.removeEventListener("keydown", onKey, true);
-    }, [listening]);
+  useEffect(() => {
+    load();
+    const unlisten = listen("settings-changed", load);
+    return () => {
+      unlisten.then((f) => f());
+    };
+  }, [load]);
 
-    return (
-      <>
-        <div className="setting-row">
-          <div>
-            <div className="setting-name">Widget hotkey</div>
-            <div className="setting-desc">Shows or hides the pop-out widget from anywhere</div>
-          </div>
-          <div className="row">
-            <span className="chip key">{listening ? "Press a combo..." : current}</span>
-            <button
-              className="btn"
-              onClick={() => {
-                setError("");
-                setListening((l) => !l);
-              }}
-            >
-              {listening ? "Cancel" : "Change"}
-            </button>
-          </div>
+  useEffect(() => {
+    if (!listening) return;
+    const onKey = async (e: KeyboardEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.code === "Escape") {
+        setListening(false);
+        return;
+      }
+      const result = toAccelerator(e);
+      if (!result) return;
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      setListening(false);
+      try {
+        await setHotkey(setting, result.combo!);
+        setError("");
+      } catch (err) {
+        setError(String(err));
+      }
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [listening, setting]);
+
+  return (
+    <>
+      <div className="setting-row">
+        <div>
+          <div className="setting-name">{title}</div>
+          <div className="setting-desc">{desc}</div>
         </div>
-        {error && (
-            <div className="setting-desc" style={{color: "var(--danger)", marginTop: -8, marginBottom: 12}}>
-              {error}
-          </div>
-        )}
-      </>
-    )
+        <div className="row">
+          <span className="chip key">{listening ? "Press a combo..." : current}</span>
+          <button
+            className="btn"
+            onClick={() => {
+              setError("");
+              setListening((l) => !l);
+            }}
+          >
+            {listening ? "Cancel" : "Change"}
+          </button>
+        </div>
+      </div>
+      {error && (
+        <div
+          className="setting-desc"
+          style={{color: "var(--danger)", marginTop: -8, marginBottom: 12}}
+        >
+          {error}
+        </div>
+      )}
+    </>
+  );
 }

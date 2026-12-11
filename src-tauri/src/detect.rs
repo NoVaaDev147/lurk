@@ -60,6 +60,16 @@ fn end_session(conn: &Connection, id: i64) {
     );
 }
 
+fn session_secs(conn: &Connection, id: i64) -> i64 {
+    conn.query_row(
+        "SELECT CAST(ROUND((julianday(ended_at) - julianday(started_at)) * 86400) AS INTEGER)
+        FROM sessions WHERE id = ?1",
+        [id],
+        |r| r.get::<_, i64>(0),
+    )
+    .unwrap_or(0)
+}
+
 fn begin_auto(conn: &Connection, game: &str) -> Option<i64> {
     conn.execute(
         &format!(
@@ -104,6 +114,7 @@ fn run(app: AppHandle, reload: Arc<AtomicBool>) {
         });
 
         let mut changed = false;
+        let mut ended: Vec<(String, i64)> = Vec::new();
         let mut pending: Vec<(&'static str, String)> = Vec::new();
 
         {
@@ -141,8 +152,8 @@ fn run(app: AppHandle, reload: Arc<AtomicBool>) {
                             } else {
                                 t.misses += 1;
                                 if t.misses >= MISSES_BEFORE_STOP {
-                                    pending.push(("game-ended", t.name.clone()));
                                     end_session(&conn, id);
+                                    ended.push((t.name.clone(), session_secs(&conn, id)));
                                     tracked = None;
                                     changed = true;
                                 }
@@ -204,6 +215,10 @@ fn run(app: AppHandle, reload: Arc<AtomicBool>) {
 
         for (event, name) in pending {
             let _ = app.emit(event, name);
+        }
+
+        for (name, secs) in ended {
+            crate::notify::session_ended(&app, &name, secs);
         }
 
         if changed {

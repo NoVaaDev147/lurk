@@ -97,47 +97,58 @@ pub fn start_session(
         (text, None)
     };
 
-    let conn = state.db.lock().map_err(|e| e.to_string())?;
+    let session = {
+        let conn = state.db.lock().map_err(|e| e.to_string())?;
 
-    if current(&conn)?.is_some() {
-        return Err("A session is already running".into());
-    }
+        if current(&conn)?.is_some() {
+            return Err("A session is already running".into());
+        }
 
-    conn.execute(
-        &format!(
-            "INSERT INTO sessions (task_id, label, game_name, source, started_at)
-            VALUES (?1, ?2, ?3, 'manual', {NOW})"
-        ),
-        (&task_id, &label, &game_name),
-    )
-    .map_err(|e| e.to_string())?;
+        conn.execute(
+            &format!(
+                "INSERT INTO sessions (task_id, label, game_name, source, started_at)
+                VALUES (?1, ?2, ?3, 'manual', {NOW})"
+            ),
+            (&task_id, &label, &game_name),
+        )
+        .map_err(|e| e.to_string())?;
 
-    let session = get_session(&conn, conn.last_insert_rowid())?;
+        let s = get_session(&conn, conn.last_insert_rowid())?;
+        s
+    };
+
     let _ = app.emit("sessions-changed", ());
     Ok(session)
 }
 
 #[tauri::command]
 pub fn stop_session(app: AppHandle, state: State<AppState>) -> Result<Session, String> {
-    let conn = state.db.lock().map_err(|e| e.to_string())?;
-    let id = current(&conn)?.ok_or("No session is running")?.id;
+    let session = {
+        let conn = state.db.lock().map_err(|e| e.to_string())?;
+        let id = current(&conn)?.ok_or("No session is running")?.id;
 
-    conn.execute(
-        &format!("UPDATE sessions SET ended_at = {NOW} WHERE id = ?1"),
-        [id],
-    )
-    .map_err(|e| e.to_string())?;
+        conn.execute(
+            &format!("UPDATE sessions SET ended_at = {NOW} WHERE id = ?1"),
+            [id],
+        )
+        .map_err(|e| e.to_string())?;
 
-    let session = get_session(&conn, id)?;
+        let s = get_session(&conn, id)?;
+        s
+    };
+
     let _ = app.emit("sessions-changed", ());
     Ok(session)
 }
 
 #[tauri::command]
 pub fn delete_session(app: AppHandle, state: State<AppState>, id: i64) -> Result<(), String> {
-    let conn = state.db.lock().map_err(|e| e.to_string())?;
-    conn.execute("DELETE FROM sessions WHERE id = ?1", [id])
-        .map_err(|e| e.to_string())?;
+    {
+        let conn = state.db.lock().map_err(|e| e.to_string())?;
+        conn.execute("DELETE FROM sessions WHERE id = ?1", [id])
+            .map_err(|e| e.to_string())?;
+    }
+
     let _ = app.emit("sessions-changed", ());
     Ok(())
 }

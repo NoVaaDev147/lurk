@@ -1,21 +1,25 @@
 mod db;
 mod detect;
 mod games;
+mod hotkeys;
 mod notes;
+mod notify;
+mod quickadd;
+mod reminders;
 mod sessions;
 mod settings;
+mod startup;
 mod system;
 mod tasks;
-mod widget;
 mod updater;
-mod startup;
+mod widget;
 
 use rusqlite::Connection;
 use std::sync::Mutex;
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    AppHandle, Manager,
+    AppHandle, Listener, Manager,
 };
 use tauri_plugin_autostart::MacosLauncher;
 use tauri_plugin_window_state::{AppHandleExt, StateFlags};
@@ -31,6 +35,10 @@ fn db_version(state: tauri::State<AppState>) -> Result<i64, String> {
         .map_err(|e| e.to_string())
 }
 
+pub fn state_flags() -> StateFlags {
+    StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED
+}
+
 fn show_main(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.show();
@@ -44,11 +52,43 @@ fn quit_app(app: &AppHandle) {
     app.exit(0);
 }
 
+fn toggle_session(app: &AppHandle) {
+    let running = sessions::get_active_session(app.state::<AppState>())
+        .ok()
+        .flatten()
+        .is_some();
+    let result = if running {
+        sessions::stop_session(app.clone(), app.state::<AppState>()).map(|_| ())
+    } else {
+        sessions::start_session(app.clone(), app.state::<AppState>(), None, None, false)
+            .map(|_| ())
+    };
+    if let Err(e) = result {
+        eprintln!("[tray] session toggle failed: {e}");
+    }
+}
+
+fn refresh_session_item(app: &AppHandle, item: &MenuItem<tauri::Wry>) {
+    let state = app.state::<AppState>();
+    let active = match state.db.lock() {
+        Ok(conn) => conn
+            .query_row(
+                "SELECT 1 FROM sessions WHERE ended_at IS NULL LIMIT 1",
+                [],
+                |_| Ok(()),
+            )
+            .is_ok(),
+        Err(_) => false,
+    };
+    let _ = item.set_text(if active {"Stop session"} else {"Start session"});
+}
+
 fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "Open Lurk", true, None::<&str>)?;
     let widget = MenuItem::with_id(app, "widget", "Toggle widget", true, None::<&str>)?;
+    let session = MenuItem::with_id(app, "session", "Start session", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &widget, &quit])?;
+    let menu = Menu::with_items(app, &[&open, &widget, &session, &quit])?;
 
     TrayIconBuilder::with_id("lurk-tray")
         .icon(app.default_window_icon().unwrap().clone())
@@ -58,6 +98,7 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
         .on_menu_event(|app, event| match event.id.as_ref() {
             "open" => show_main(app),
             "widget" => widget::toggle(app),
+            "session" => toggle_session(app),
             "quit" => quit_app(app),
             _ => {}
         })
@@ -72,11 +113,17 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
             }
         })
         .build(app)?;
-    Ok(())
-}
 
-pub fn state_flags() -> StateFlags {
-    StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED
+    let handle = app.handle().clone();
+    refresh_session_item(&handle, &session);
+    let item = session.clone();
+    app.handle().listen("sessions-changed", move |_| {
+        let handle = handle.clone();
+        let item = item.clone();
+        std::thread::spawn(move || refresh_session_item(&handle, &item));
+    });
+
+    Ok(())
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -88,34 +135,26 @@ pub fn run() {
         .plugin(
             tauri_plugin_window_state::Builder::new()
                 .with_state_flags(state_flags())
-                .with_denylist(&["splash"])
+                .with_denylist(&["splash", "quickadd"])
                 .build(),
         )
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_autostart::init(
             MacosLauncher::LaunchAgent,
             Some(vec![]),
         ))
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             let conn = db::open(dir.join("lurk.db"))?;
 
-            let hotkey: String = conn
-                .query_row(
-                    "SELECT value FROM settings WHERE key = 'hotkey'",
-                    [],
-                    |r| r.get::<_, String>(0),
-                )
-                .unwrap_or_else(|_| "F9".to_string());
-
             app.manage(AppState { db: Mutex::new(conn) });
 
-            if let Err(e) = widget::register_hotkey(app.handle(), &hotkey) {
-                eprintln!("Could not register hotkey: {e}");
-            }
+            hotkeys::register_all(app.handle());
 
             detect::start(app.handle().clone());
+            reminders::start(app.handle().clone());
             updater::start_background_check(app.handle().clone());
             startup::start_watchdog(app.handle().clone());
             setup_tray(app)?;
@@ -124,7 +163,7 @@ pub fn run() {
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 match window.label() {
-                    "widget" => {
+                    "widget" | "quickadd" => {
                         api.prevent_close();
                         let _ = window.hide();
                     }
@@ -142,7 +181,6 @@ pub fn run() {
                                 .ok(),
                             Err(_) => None,
                         };
-
                         let to_tray = raw.as_deref() != Some("false");
                         if to_tray {
                             let _ = app.save_window_state(state_flags());
@@ -178,11 +216,14 @@ pub fn run() {
             sessions::delete_session,
             widget::toggle_widget,
             widget::hide_widget,
-            widget::set_hotkey,
+            hotkeys::set_hotkey,
+            quickadd::quick_add_task,
+            quickadd::hide_quick_add,
+            startup::app_ready,
             updater::check_for_update,
             updater::get_pending_update,
             updater::install_update,
-            startup::app_ready,
+            reminders::send_test_reminder,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Lurk");

@@ -879,3 +879,43 @@ button, select, input[type="checkbox"], input[type="date"] {cursor: pointer;}
 .notes-list,
 .widget-body .notes-list {padding: 12px; margin: -8px;}
 .note-item.active {box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 45%, transparent);}
+
+/*--quick add--*/
+:root[data-window="quickadd"] body {background: transparent; overflow: hidden;}
+
+.quickadd {
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+}
+.quickadd-card {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 18px;
+    color: var(--accent);
+    background: var(--surface);
+    border: 1px solid color-mix(in srgb, var(--accent) 65%, var(--border));
+    border-radius: 16px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45),
+      0 0 10px color-mix(in srgb, var(--accent) 40%, transparent);
+    transition: border-color 0.15s, color 0.15s;
+}
+.quickadd-card.done {color: var(--accent-3); border-color: var(--accent-3);}
+.quickadd-row {display: flex; align-items: center; gap: 12px;}
+.quickadd-input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 18px;
+}
+.quickadd-input::placeholder {color: var(--text-dim);}
+.quickadd-hint {font-size: 11px; color: var(--text-dim);}
+.quickadd-hint.error {color: var(--danger);}
+.quickadd-card.done .quickadd-hint {color: var(--accent-3);}
