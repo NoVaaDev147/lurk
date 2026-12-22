@@ -44,8 +44,18 @@ export function Toaster() {
             listen<string>("game-started", (e) => {
                 if (visible()) push(`Tracking ${e.payload}`, "game");
             }),
-            listen<{name: string; secs: number}>("game-ended", (e) => {
-              if (visible()) push(`${e.payload.name}: played for ${fmtDuration(e.payload.secs)}`, "game");
+            listen<{name: string; secs: number; reason?: string}>("game-ended", (e) => {
+              if (visible()) return;
+              const why =
+                e.payload.reason === "idle"
+                  ? " (stopped when you went idle)"
+                  : e.payload.reason === "away"
+                    ? " (stopped when your PC went to sleep)"
+                    : "";
+              push(`${e.payload.name}: played for ${fmtDuration(e.payload.secs)}${why}`, "game");
+            }),
+            listen<{title: string; body: string}>("heads-up", (e) => {
+              if (visible()) push(`${e.payload.title} ${e.payload.body}`, "info");
             }),
         ];
 

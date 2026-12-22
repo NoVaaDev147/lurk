@@ -74,3 +74,29 @@ export const getPendingUpdate = () => invoke<UpdateInfo | null>("get_pending_upd
 export const installUpdate = () => invoke<void>("install_update");
 
 export const sendTestReminder = () => invoke<void>("send_test_reminder");
+
+export interface DayStat {
+    date: string;
+    secs: number;
+}
+
+export interface TopEntry {
+    name: string;
+    kind: "game" | "timer";
+    secs: number;
+    sessions: number;
+}
+
+export interface Stats {
+    totalSecs: number;
+    prevTotalSecs: number;
+    sessionCount: number;
+    longestSecs: number;
+    streakDays: number;
+    allTimeSecs: number;
+    todayGameSecs: number;
+    days: DayStat[];
+    top: TopEntry[];
+}
+
+export const getStats = (days: number) => invoke<Stats>("get_stats", {days})

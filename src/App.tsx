@@ -1,17 +1,18 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { ListChecks, NotebookPen, Timer, Settings as SettingsIcon } from "lucide-react";
+import { ListChecks, NotebookPen, Timer, Activity, Settings as SettingsIcon } from "lucide-react";
 import Tasks from "./Tasks";
 import Notes from "./Notes"
 import Sessions from "./Sessions";
 import Settings from "./Settings";
+import StatsPage from "./Stats";
 import TitleBar from "./TitleBar";
 import UpdateScreen from "./UpdateScreen";
 import { UpdatesProvider } from "./updates";
 import { Toaster } from "./toast";
 import { useTheme } from "./theme";
 
-type Page = "tasks" | "notes" | "sessions" | "settings";
+type Page = "tasks" | "notes" | "sessions" | "stats" | "settings";
 
 const MIN_SPLASH_MS = 1500
 
@@ -48,6 +49,7 @@ export default function App() {
             <div className="spacer" />
 
             {nav("settings", <SettingsIcon size={18} />, "Settings")}
+            {nav("stats", <Activity size={18} />, "Stats")}
           </aside>
 
           <main className="content">
@@ -55,6 +57,7 @@ export default function App() {
               {page === "tasks" && <Tasks />}
               {page === "notes" && <Notes />}
               {page === "sessions" && <Sessions />}
+              {page === "stats" && <StatsPage />}
               {page === "settings" && <Settings />}
             </div>
           </main>

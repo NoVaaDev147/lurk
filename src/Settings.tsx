@@ -3,6 +3,7 @@ import { Moon, Sun, Check } from "lucide-react";
 import { PALETTES, useTheme } from "./theme";
 import { getAutostart, setAutostart, getSetting, setSetting } from "./api";
 import HotkeyRow from "./HotkeyRow";
+import SessionSettings from "./SessionSettings";
 import UpdatesSection from "./UpdatesSection";
 import NotificationsSection from "./NotificationSection";
 
@@ -95,6 +96,7 @@ export default function Settings() {
             {error && <div className="setting-desc" style={{color: "var(--danger)"}}>{error}</div>}
           </section>
 
+          <SessionSettings />
           <NotificationsSection />
           <UpdatesSection />
 

@@ -1,7 +1,5 @@
-Lurk v0.2.0
+Lurk v0.3.0
 
-- Daily reminder: a notification listing tasks due today or overdue (set the time in Settings)
-- Quick add: press Ctrl+Shift+Space anywhere, type a task, press Enter. End with @today or @tomorrow to set a due date (this also works with exact dates, like @2026-12-31)
-- "You played X for 2h 14m" summary when a game session ends
-- Start and stop sessions from the tray menu
-- New hotkey settings for both shortcuts
+- New stats page: total time, streaks, a daily chart and your most-played games, with 7, 30 and 90 day views
+- Idle detection: sessions now stop when you go idle (default 30 minutes) or your PC sleeps, and the idle time isn't counted. Controller activity counts as active. Change or turn it off in Settings
+- Break reminders and a daily playtime goal (both optional, in Settings)

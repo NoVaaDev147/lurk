@@ -2,6 +2,7 @@ mod db;
 mod detect;
 mod games;
 mod hotkeys;
+mod idle;
 mod notes;
 mod notify;
 mod quickadd;
@@ -9,9 +10,11 @@ mod reminders;
 mod sessions;
 mod settings;
 mod startup;
+mod stats;
 mod system;
 mod tasks;
 mod updater;
+mod wellbeing;
 mod widget;
 
 use rusqlite::Connection;
@@ -155,6 +158,7 @@ pub fn run() {
 
             detect::start(app.handle().clone());
             reminders::start(app.handle().clone());
+            wellbeing::start(app.handle().clone());
             updater::start_background_check(app.handle().clone());
             startup::start_watchdog(app.handle().clone());
             setup_tray(app)?;
@@ -224,6 +228,7 @@ pub fn run() {
             updater::get_pending_update,
             updater::install_update,
             reminders::send_test_reminder,
+            stats::get_stats,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Lurk");

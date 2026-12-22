@@ -40,16 +40,33 @@ fn any_window_visible(app: &AppHandle) -> bool {
         .any(|w| w.is_visible().unwrap_or(false))
 }
 
-pub fn session_ended(app: &AppHandle, name: &str, secs: i64) {
-    let _ = app.emit("game-ended", serde_json::json!({"name": name, "secs": secs}));
+pub fn session_ended(app: &AppHandle, name: &str, secs: i64, reason: &str) {
+    let _ = app.emit(
+        "game-ended",
+        serde_json::json!({"name": name, "secs": secs, "reason": reason}),
+    );
 
     let wanted = setting(app, "session_notifications").as_deref() != Some("false");
     if wanted && !any_window_visible(app) {
+        let note = match reason {
+            "idle" => " You went idle, so the timer stopped when you did.",
+            "away" => " Your PC went to sleep, so the timer stopped when it did.",
+            _ => "",
+        };
         show(
             app,
             &format!("{name} session ended"),
-            &format!("You played for {}", fmt_duration(secs)),
+            &format!("You played for {}.{note}", fmt_duration(secs)),
         );
     }
 }
 
+pub fn heads_up(app: &AppHandle, title: &str, body: &str) {
+    let _ = app.emit(
+        "heads-up",
+        serde_json::json!({"title": title, "body": body}),
+    );
+    if !any_window_visible(app) {
+        show(app, title, body);
+    }
+}
