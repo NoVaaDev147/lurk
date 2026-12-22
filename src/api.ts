@@ -95,6 +95,8 @@ export interface Stats {
     streakDays: number;
     allTimeSecs: number;
     todayGameSecs: number;
+    granularity: "day" | "month";
+    since: string | null;
     days: DayStat[];
     top: TopEntry[];
 }

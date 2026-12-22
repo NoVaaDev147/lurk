@@ -1,5 +1,4 @@
-Lurk v0.3.0
+Lurk v0.3.1
 
-- New stats page: total time, streaks, a daily chart and your most-played games, with 7, 30 and 90 day views
-- Idle detection: sessions now stop when you go idle (default 30 minutes) or your PC sleeps, and the idle time isn't counted. Controller activity counts as active. Change or turn it off in Settings
-- Break reminders and a daily playtime goal (both optional, in Settings)
+- Stats page: new "All time" view showing every game you've tracked and how long you've played it, with a month-by-month chart
+- The most-time list now shows more than the top few
