@@ -152,3 +152,58 @@ pub fn delete_session(app: AppHandle, state: State<AppState>, id: i64) -> Result
     let _ = app.emit("sessions-changed", ());
     Ok(())
 }
+
+const RESUME_WITHIN_SECS: i64 = 300;
+
+fn file_age_secs(db_path: &std::path::Path) -> i64 {
+    std::fs::metadata(db_path)
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|t| std::time::SystemTime::now().duration_since(t).ok())
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
+}
+
+pub fn recover_after_restart(conn: &Connection, db_path: &std::path::Path) {
+    let open: Option<i64> = conn
+        .query_row(
+            "SELECT id FROM sessions WHERE ended_at IS NULL ORDER BY id DESC LIMIT 1",
+            [],
+            |r| r.get(0),
+        )
+        .optional()
+        .unwrap_or(None);
+    let Some(id) = open else {return};
+
+    let heartbeat: Option<String> = conn
+        .query_row(
+            "SELECT value FROM settings WHERE key = 'last_alive'",
+            [],
+            |r| r.get::<_, String>(0),
+        )
+        .optional()
+        .unwrap_or(None);
+
+    let ago: i64 = match heartbeat {
+        Some(ts) => conn
+            .query_row(
+                "SELECT CAST(ROUND((julianday('now') - julianday(?1)) * 86400) AS INTEGER)",
+                [ts],
+                |r| r.get::<_, i64>(0),
+            )
+            .unwrap_or(0),
+        None => file_age_secs(db_path),
+    }
+    .max(0);
+
+    if ago <= RESUME_WITHIN_SECS {
+        return;
+    }
+
+    let _ = conn.execute(
+        "UPDATE sessions
+        SET ended_at = MAX(started_at, strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ?2))
+        WHERE id = ?1",
+        (id, format!("-{ago} seconds")),
+    );
+}

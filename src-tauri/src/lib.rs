@@ -50,7 +50,19 @@ fn show_main(app: &AppHandle) {
     }
 }
 
+fn end_running_sessions(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    if let Ok(conn) = state.db.lock() {
+        let _ = conn.execute(
+            "UPDATE sessions SET ended_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+            WHERE ended_at IS NULL",
+            [],
+        );
+    };
+}
+
 fn quit_app(app: &AppHandle) {
+    end_running_sessions(app);
     let _ = app.remove_tray_by_id("lurk-tray");
     app.exit(0);
 }
@@ -152,6 +164,7 @@ pub fn run() {
             let dir = app.path().app_data_dir()?;
             let conn = db::open(dir.join("lurk.db"))?;
 
+            sessions::recover_after_restart(&conn, &dir.join("lurk.db"));
             app.manage(AppState { db: Mutex::new(conn) });
 
             hotkeys::register_all(app.handle());
@@ -200,6 +213,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             db_version,
+            detect::detection_report,
             settings::get_setting,
             settings::set_setting,
             system::get_autostart,

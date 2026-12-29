@@ -6,6 +6,7 @@ import HotkeyRow from "./HotkeyRow";
 import SessionSettings from "./SessionSettings";
 import UpdatesSection from "./UpdatesSection";
 import NotificationsSection from "./NotificationSection";
+import DiagnosticsSection from "./DiagnosticsSection";
 
 function Switch({on, onChange}: {on: boolean; onChange: (v: boolean) => void}) {
   return (
@@ -99,6 +100,7 @@ export default function Settings() {
           <SessionSettings />
           <NotificationsSection />
           <UpdatesSection />
+          <DiagnosticsSection/>
 
           <section className="settings-section">
             <h3 className="section-title">Appearance</h3>

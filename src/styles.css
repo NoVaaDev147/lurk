@@ -1004,3 +1004,20 @@ button, select, input[type="checkbox"], input[type="date"] {cursor: pointer;}
     font-variant-numeric: tabular-nums;
 }
 .top-bar span.over {background: var(--danger);}
+
+/*-- diagnostics --*/
+.diag {
+    margin: 12px 0 0;
+    padding: 12px 14px;
+    max-height: 380px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    user-select: text;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
